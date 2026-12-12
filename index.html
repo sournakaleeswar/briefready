@@ -935,8 +935,7 @@ Client Request:
         { label: "Content & Brand Assets Owner", regex: /\b(provide all [^,.!?]+|product photos ready[^,.!?]*|share final hex brand colors[^,.!?]*|brand guide[^,.!?]*)\b/i, prefix: "Asset responsibility" },
         { label: "Hosting, Domain & Handover", regex: /\b(domain on [^,.!?]+|set up [^,.!?]+ hosting|host on [^,.!?]+|AWS account|Vercel)\b/i, prefix: "Infrastructure confirmed" },
         { label: "Approved Budget & Milestones", regex: /\b((?:\$|₹)\s?[\d,]+(?:\s*(?:USD|INR))?(?:\s*\([^)]+\)|\s*fixed)?)\b/i, prefix: "Approved budget" },
-        { label: "Definition of Done / Sign-Off", regex: /\b(Sign-off will be done by [^,.!?]+|Final approval by [^,.!?]+|Acceptance criteria: [^.!?
-]+)\b/i, prefix: "Sign-off rule" }
+        { label: "Definition of Done / Sign-Off", regex: /\b(Sign-off will be done by [^,.!?]+|Final approval by [^,.!?]+|Acceptance criteria: [^.!?]+)\b/i, prefix: "Confirmed sign-off" },
       ];
 
       const diffs = [];
