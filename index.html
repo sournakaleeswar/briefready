@@ -30,6 +30,7 @@
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
 
   <!-- Top Navigation Bar -->
+  <div id="clientSignoffBanner" class="hidden bg-emerald-900 text-emerald-50 px-4 py-2 text-xs flex items-center justify-between"><span><strong>Client Sign-Off Mode (Read-Only):</strong> Review the verified v2 brief &amp; protective clauses before approving.</span><button onclick="toggleClientSignoffMode(false)" class="px-2.5 py-1 rounded bg-white text-emerald-950 font-bold text-[11px]">Exit Sign-Off View</button></div>
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 no-print">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -152,6 +153,36 @@
       </div>
     </section>
 
+    <!-- Improvement 3: LocalStorage Brief Workspace & Client Sign-Off View -->
+    <section id="workspaceBar" class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Saved Briefs:</span>
+        <select id="savedBriefsSelect" onchange="loadSavedBrief(this.value)" class="text-xs rounded-lg border border-slate-300 px-2.5 py-1.5 bg-slate-50 text-slate-800"><option value="">Current Active Session</option></select>
+        <button onclick="saveCurrentBrief()" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Save Snapshot</button>
+        <button onclick="deleteSelectedBrief()" class="text-xs px-2 py-1.5 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100">Delete</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="autosaveStatus" class="text-[11px] text-emerald-700 font-medium">Auto-saved locally</span>
+        <button onclick="toggleClientSignoffMode(true)" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Client Sign-Off View</button>
+      </div>
+    </section>
+
+        <!-- Improvement 2: Category-Weighted Risk Breakdown & Protective Guardrails -->
+    <section id="riskGuardrailPanel" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">Category Risk Breakdown &amp; Protective Estimate Guardrails</h2>
+          <p class="text-[11px] text-slate-500">Pinpoints exact commercial, timeline, technical, and deliverable exposure—and injects protective scope clauses automatically.</p>
+        </div>
+        <span id="estimateGuardrailBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Estimate Guardrail Active</span>
+      </div>
+      <div id="categoryRiskGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="protectiveClausesBox" class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-700">Auto-Generated Protective Clauses (Included in Brief Export)</p>
+        <ul id="protectiveClausesList" class="text-xs text-slate-700 space-y-1 list-disc pl-4"></ul>
+      </div>
+    </section>
+
     <!-- Split-View Workspace -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
@@ -191,6 +222,7 @@
             class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900">
             3. Client Questions &amp; Export
           </button>
+          <button onclick="switchTab('diff')" id="tabBtn-diff" class="tab-btn px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5"><span>4. Reply Diff (v1 vs v2)</span><span id="diffBadgeCount" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span></button>
         </div>
 
         <!-- TAB 1: Scope Audit -->
@@ -270,8 +302,7 @@
             <textarea id="clientMessagePreview" rows="8"
               class="w-full rounded-lg border border-slate-300 p-3 text-xs font-mono text-slate-800 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
           </div>
-        </div>
-      </div>
+        </div><div id="tab-diff" class="p-4 space-y-4 hidden"><div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3"><div><h3 class="font-bold text-sm text-slate-900">Client Reply Re-Ingestion &amp; Scope Diff (v1 → v2)</h3><p class="text-xs text-slate-500">Auto-resolve TBC fields and catch scope creep with verbatim quotes.</p></div><button onclick="loadSampleReply()" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold border border-slate-300 no-print">Load Sample Client Reply</button></div><div class="space-y-2 no-print"><textarea id="replyRequestInput" rows="3" placeholder="Paste follow-up client reply here..." class="w-full rounded-lg border border-slate-300 p-2.5 text-xs text-slate-800"></textarea><div class="flex items-center justify-between gap-2"><span id="replyStatusSummary" class="text-[11px] text-slate-500">Awaiting reply.</span><button onclick="runReplyReingestion()" id="reingestBtn" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3.5 py-2 rounded-lg">Re-Ingest Reply &amp; Diff (v1 → v2)</button></div></div><div id="scopeCreepBox" class="hidden space-y-2"><h4 class="text-xs font-bold uppercase text-amber-800">Scope Creep Alert</h4><div id="scopeCreepList" class="space-y-2"></div></div><div><h4 class="text-xs font-bold uppercase text-slate-700 mb-2">v1 vs v2 Brief Diff</h4><div id="v1v2DiffContainer" class="space-y-2"><p class="text-xs text-slate-500 italic">Run reply re-ingestion to view diff.</p></div></div></div></div>
 
     </section>
   </main>
@@ -287,6 +318,11 @@
       whatsapp: `Hey bro need an ecommerce app or website for my clothing brand ASAP. Customers should browse products, add to cart and pay online. Also need an admin panel to upload photos. Keep the design premium and simple, budget is flexible if done fast.`,
       saas: `Hi team, we need an MVP web portal for our logistics company by next Friday. Dispatchers must be able to upload CSV delivery manifests, assign drivers, and export daily PDF status reports. We haven't decided on user authentication or SMS alerts yet, and our brand colors are still being finalized.`
     };
+    const SAMPLE_REPLIES = {
+      website: `Hi! Thanks for the questions. Let's go with a 6-page responsive website (Home, Services, Doctors, Gallery, Reviews, Book Appointment). Target launch is January 25, 2027. We will provide all clinic photos, doctor bios, and logo by next Monday, and we already bought our domain on GoDaddy. Budget is $1,500 USD (50% upfront, 50% on launch). Also, can we add a live Instagram feed and a dental blog section? Sign-off will be done by Dr. Meera once staging passes mobile speed checks.`,
+      whatsapp: `Yo! Web app is fine for now (skip native iOS/Android app). Need around 12 screens total, launch by Feb 10, 2027. Budget is ₹85,000 INR fixed. We have product photos ready but need you to write the copy and set up Vercel + Razorpay hosting. Oh, also please add WhatsApp order notifications and a discount coupon engine! Final approval by me on staging link.`,
+      saas: `Thanks for the structured checklist! Confirming exact date: December 28, 2026 at 5:00 PM IST. Total 8 portal screens. Include email/password login (skip SMS alerts for v1). Our designer will share final hex brand colors tomorrow, and we will host on our AWS account. Approved budget is $3,200 USD. Acceptance criteria: CSV manifest upload of 500 rows + clean PDF export verified by our ops lead.`
+    };
 
     let currentSourceText = "";
     let auditState = {
@@ -296,8 +332,7 @@
       briefFields: [],
       checklist: [],
       questions: [],
-      rejectedCount: 0,
-      riskScore: 0
+      rejectedCount: 0, riskScore: 0, v1Snapshot: null, replyText: "", replyDiffs: [], scopeAdditions: [], replyResolvedCount: 0, v1RiskScore: null
     };
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -339,9 +374,17 @@
       label.textContent = isLive ? "Live Gemini + Substring Verifier" : "Deterministic Verifier (Active)";
     }
 
+    let activeSampleKey = "website";
     function loadSample(key) {
+      activeSampleKey = key;
       document.getElementById("rawRequestInput").value = SAMPLES[key];
+      const rb = document.getElementById("replyRequestInput");
+      if (rb) rb.value = "";
       runAudit();
+    }
+    function loadSampleReply() {
+      const rb = document.getElementById("replyRequestInput");
+      if (rb) { rb.value = SAMPLE_REPLIES[activeSampleKey] || SAMPLE_REPLIES.website; runReplyReingestion(); }
     }
 
     function clearInput() {
@@ -350,7 +393,7 @@
     }
 
     function switchTab(tabName) {
-      ["audit", "brief", "questions"].forEach(t => {
+      ["audit", "brief", "questions", "diff"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
         const btn = document.getElementById(`tabBtn-${t}`);
         btn.classList.remove("bg-white", "text-emerald-700", "border-t", "border-x", "border-slate-200", "font-bold");
@@ -647,9 +690,7 @@ Client Request:
         briefFields,
         checklist,
         questions,
-        rejectedCount,
-        riskScore: rawRisk
-      };
+        rejectedCount, riskScore: rawRisk, v1Snapshot: briefFields.map(f => ({ label: f.label, value: f.value })), replyText: "", replyDiffs: [], scopeAdditions: [], replyResolvedCount: 0, v1RiskScore: rawRisk };
     }
 
     function renderAllOutputs() {
@@ -738,6 +779,237 @@ Client Request:
       renderChecklist();
       renderQuestions();
       renderFormattedMessage();
+      renderReplyDiff();
+      renderRiskGuardrails();
+      autoSaveSession();
+    }
+
+    const STORAGE_KEY = "briefready_saved_briefs_v3";
+    const SESSION_KEY = "briefready_active_session_v3";
+
+    function autoSaveSession() {
+      try {
+        const raw = document.getElementById("rawRequestInput")?.value || "";
+        const reply = document.getElementById("replyRequestInput")?.value || "";
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ raw, reply, auditState }));
+        const st = document.getElementById("autosaveStatus");
+        if (st) st.textContent = "Auto-saved locally (" + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ")";
+      } catch (e) {}
+    }
+
+    function refreshSavedDropdown(selectedId = "") {
+      const sel = document.getElementById("savedBriefsSelect");
+      if (!sel) return;
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      sel.innerHTML = '<option value="">Current Active Session</option>' + list.map(b => `<option value="${b.id}" ${b.id === selectedId ? "selected" : ""}>${escapeHtml(b.title)} (Risk ${b.risk}/100)</option>`).join("");
+    }
+
+    function saveCurrentBrief() {
+      const raw = document.getElementById("rawRequestInput")?.value.trim() || "";
+      if (!raw) { showToast("Run an audit before saving a snapshot."); return; }
+      const title = prompt("Enter a short project name for this brief snapshot:", "Client Brief #" + (JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").length + 1));
+      if (!title) return;
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const id = "br_" + Date.now();
+      const reply = document.getElementById("replyRequestInput")?.value || "";
+      list.unshift({ id, title, risk: auditState.riskScore, raw, reply, auditState });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      refreshSavedDropdown(id);
+      showToast("Saved snapshot: " + title);
+    }
+
+    function loadSavedBrief(id) {
+      if (!id) return;
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const found = list.find(b => b.id === id);
+      if (!found) return;
+      document.getElementById("rawRequestInput").value = found.raw || "";
+      const rb = document.getElementById("replyRequestInput");
+      if (rb) rb.value = found.reply || "";
+      auditState = found.auditState;
+      renderAllOutputs();
+      showToast("Loaded snapshot: " + found.title);
+    }
+
+    function deleteSelectedBrief() {
+      const sel = document.getElementById("savedBriefsSelect");
+      if (!sel || !sel.value) { showToast("Select a saved snapshot first."); return; }
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").filter(b => b.id !== sel.value);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      refreshSavedDropdown("");
+      showToast("Deleted saved snapshot.");
+    }
+
+    function toggleClientSignoffMode(enable) {
+      const banner = document.getElementById("clientSignoffBanner");
+      const wsBar = document.getElementById("workspaceBar");
+      const rawBox = document.getElementById("rawRequestInput");
+      const replyBox = document.getElementById("replyRequestInput");
+      if (banner) banner.classList.toggle("hidden", !enable);
+      if (wsBar) wsBar.classList.toggle("hidden", enable);
+      if (rawBox) rawBox.readOnly = enable;
+      if (replyBox) replyBox.readOnly = enable;
+      if (enable) {
+        switchTab("brief");
+        showToast("Switched to Read-Only Client Sign-Off View.");
+      } else {
+        showToast("Returned to Editor Mode.");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      refreshSavedDropdown();
+      try {
+        const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        if (saved && saved.raw && saved.auditState) {
+          document.getElementById("rawRequestInput").value = saved.raw;
+          const rb = document.getElementById("replyRequestInput");
+          if (rb) rb.value = saved.reply || "";
+          auditState = saved.auditState;
+          renderAllOutputs();
+        }
+      } catch (e) {}
+    });
+
+    function renderRiskGuardrails() {
+      const grid = document.getElementById("categoryRiskGrid");
+      const list = document.getElementById("protectiveClausesList");
+      const badge = document.getElementById("estimateGuardrailBadge");
+      if (!grid || !list) return;
+
+      const fields = auditState.briefFields || [];
+      const isTbc = (label) => {
+        const f = fields.find(x => x.label === label);
+        return !f || f.value.toLowerCase().includes("to be confirmed");
+      };
+
+      const cats = [
+        { name: "Commercial & Budget", score: isTbc("Approved Budget & Milestones") ? 85 : 20, note: isTbc("Approved Budget & Milestones") ? "Unbounded budget / payment schedule" : "Budget & terms locked" },
+        { name: "Timeline & Delivery", score: isTbc("Target Deadline / Launch Date") ? 75 : 25, note: isTbc("Target Deadline / Launch Date") ? "Floating launch date" : "Target date confirmed" },
+        { name: "Technical & Infra", score: isTbc("Hosting, Domain & Handover") ? 65 : 20, note: isTbc("Hosting, Domain & Handover") ? "Hosting / stack ownership open" : "Infra owner verified" },
+        { name: "Scope & Sign-Off", score: (isTbc("Page / Screen Count") || isTbc("Definition of Done / Sign-Off")) ? 80 : 25, note: (isTbc("Page / Screen Count") || isTbc("Definition of Done / Sign-Off")) ? "Open page count or sign-off rule" : "Acceptance criteria clear" }
+      ];
+
+      grid.innerHTML = cats.map(c => {
+        const high = c.score >= 60;
+        const barCls = high ? "bg-rose-500" : "bg-emerald-500";
+        const txtCls = high ? "text-rose-700" : "text-emerald-700";
+        return `<div class="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-1.5"><div class="flex items-center justify-between text-xs font-bold"><span class="text-slate-800">${c.name}</span><span class="${txtCls}">${c.score}%</span></div><div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${barCls}" style="width:${c.score}%"></div></div><p class="text-[11px] text-slate-600">${c.note}</p></div>`;
+      }).join("");
+
+      const clauses = [];
+      if (isTbc("Approved Budget & Milestones")) clauses.push("Pricing Guardrail: Final quote remains an indicative estimate until milestone billing (50% advance / 50% staging sign-off) is approved in writing.");
+      if (isTbc("Page / Screen Count")) clauses.push("Scope Cap: Base estimate covers up to the confirmed screen count; additional screens or integrations require a separate Change Request.");
+      if (isTbc("Content & Brand Assets Owner")) clauses.push("Dependency Clause: Timeline starts upon receipt of final client copy, logo, and media assets.");
+      if (isTbc("Definition of Done / Sign-Off")) clauses.push("Sign-Off Rule: Each milestone is deemed accepted 5 business days after staging delivery unless written feedback is logged.");
+      if (!clauses.length) clauses.push("All core commercial, timeline, and acceptance guardrails are verified and locked in the v2 brief.");
+
+      list.innerHTML = clauses.map(cl => `<li>${escapeHtml(cl)}</li>`).join("");
+      if (badge) {
+        const openCount = cats.filter(c => c.score >= 60).length;
+        badge.textContent = openCount ? `${openCount} High-Exposure Areas Protected` : "All Guardrails Locked";
+        badge.className = openCount
+          ? "text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800"
+          : "text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+      }
+      auditState.protectiveClauses = clauses;
+    }
+
+    function extractQuoteMatch(replyText, regex) {
+      const m = replyText.match(regex);
+      return (m && verifyQuoteAgainstSource(replyText, m[0])) ? m[0] : null;
+    }
+
+    function runReplyReingestion() {
+      const replyRaw = document.getElementById("replyRequestInput").value.trim();
+      if (!replyRaw) { showToast("Please paste a client follow-up reply first."); return; }
+      if (!auditState.v1Snapshot || !auditState.v1Snapshot.length) { showToast("Run v1 audit first."); return; }
+
+      auditState.briefFields = auditState.v1Snapshot.map(f => ({ label: f.label, value: f.value }));
+      auditState.replyText = replyRaw;
+
+      const resolvers = [
+        { label: "Target Platform / Deliverable Type", regex: /\b(responsive website|web app|mobile app|iOS\/Android app|portal)\b/i, prefix: "Confirmed via reply" },
+        { label: "Target Deadline / Launch Date", regex: /\b((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s*\d{4}(?:\s+at\s+\d{1,2}:\d{2}\s*(?:AM|PM)\s*[A-Z]{2,4})?|\d+\s*(?:days?|weeks?))\b/i, prefix: "Locked deadline" },
+        { label: "Page / Screen Count", regex: /\b(\d+[-\s]?(?:pages?|screens?)(?:\s*\([^)]+\))?)\b/i, prefix: "Confirmed scope size" },
+        { label: "Content & Brand Assets Owner", regex: /\b(provide all [^,.!?]+|product photos ready[^,.!?]*|share final hex brand colors[^,.!?]*|brand guide[^,.!?]*)\b/i, prefix: "Asset responsibility" },
+        { label: "Hosting, Domain & Handover", regex: /\b(domain on [^,.!?]+|set up [^,.!?]+ hosting|host on [^,.!?]+|AWS account|Vercel)\b/i, prefix: "Infrastructure confirmed" },
+        { label: "Approved Budget & Milestones", regex: /\b((?:\$|₹)\s?[\d,]+(?:\s*(?:USD|INR))?(?:\s*\([^)]+\)|\s*fixed)?)\b/i, prefix: "Approved budget" },
+        { label: "Definition of Done / Sign-Off", regex: /\b(Sign-off will be done by [^,.!?]+|Final approval by [^,.!?]+|Acceptance criteria: [^.!?
+]+)\b/i, prefix: "Sign-off rule" }
+      ];
+
+      const diffs = [];
+      let resolvedCount = 0;
+      auditState.briefFields.forEach((field, idx) => {
+        const v1Val = auditState.v1Snapshot[idx].value;
+        const res = resolvers.find(r => r.label === field.label);
+        const q = res ? extractQuoteMatch(replyRaw, res.regex) : null;
+        if (q) {
+          field.value = `${res.prefix}: "${q}"`;
+          resolvedCount++;
+          diffs.push({ label: field.label, status: "resolved", v1: v1Val, v2: field.value, quote: q });
+        } else {
+          diffs.push({ label: field.label, status: v1Val.toLowerCase().includes("to be confirmed") ? "open" : "unchanged", v1: v1Val, v2: field.value, quote: null });
+        }
+      });
+
+      const creeps = [
+        { regex: /\b(live Instagram feed|Instagram feed)\b/i, label: "Social Media Feed Integration" },
+        { regex: /\b(dental blog section|blog section|blog)\b/i, label: "CMS Blog Module" },
+        { regex: /\b(WhatsApp order notifications|SMS notifications|push notifications)\b/i, label: "Automated Messaging Notifications" },
+        { regex: /\b(discount coupon engine|coupon system|promo codes)\b/i, label: "Promo & Coupon Engine" },
+        { regex: /\b(email\/password login|user authentication|SSO)\b/i, label: "User Authentication System" }
+      ];
+      const scopeAdditions = [];
+      creeps.forEach(cp => {
+        const q = extractQuoteMatch(replyRaw, cp.regex);
+        if (q && !auditState.confirmed.some(c => c.item === cp.label)) {
+          scopeAdditions.push({ item: cp.label, quote: q });
+          if (!auditState.checklist.some(ch => ch.text.includes(q))) {
+            auditState.checklist.push({ id: `creep-${Date.now()}-${scopeAdditions.length}`, text: `[Scope Addition v2] ${cp.label} (Reply Quote: "${q}")`, checked: false });
+          }
+        }
+      });
+
+      const baseV1 = auditState.v1RiskScore !== null ? auditState.v1RiskScore : auditState.riskScore;
+      auditState.replyDiffs = diffs;
+      auditState.scopeAdditions = scopeAdditions;
+      auditState.replyResolvedCount = resolvedCount;
+      auditState.riskScore = Math.min(100, Math.max(10, baseV1 - (resolvedCount * 8) + (scopeAdditions.length * 5)));
+      renderAllOutputs();
+      showToast(`Re-ingested reply: ${resolvedCount} fields resolved, ${scopeAdditions.length} new scope items flagged!`);
+    }
+
+    function renderReplyDiff() {
+      const badge = document.getElementById("diffBadgeCount");
+      const statusEl = document.getElementById("replyStatusSummary");
+      const creepBox = document.getElementById("scopeCreepBox");
+      const creepList = document.getElementById("scopeCreepList");
+      const diffContainer = document.getElementById("v1v2DiffContainer");
+      if (!diffContainer) return;
+      if (!auditState.replyDiffs || !auditState.replyDiffs.length) {
+        if (badge) badge.classList.add("hidden");
+        if (statusEl) statusEl.textContent = "Awaiting follow-up reply to compare v1 vs v2.";
+        if (creepBox) creepBox.classList.add("hidden");
+        diffContainer.innerHTML = '<p class="text-xs text-slate-500 italic">Run reply re-ingestion to generate a verified v1 vs v2 diff.</p>';
+        return;
+      }
+      if (badge) { badge.textContent = `${auditState.replyResolvedCount} resolved`; badge.classList.remove("hidden"); }
+      if (statusEl) {
+        const delta = auditState.riskScore - (auditState.v1RiskScore || auditState.riskScore);
+        statusEl.innerHTML = `<strong class="text-emerald-700">${auditState.replyResolvedCount} TBC fields resolved</strong> · Risk: ${auditState.v1RiskScore}/100 → <strong>${auditState.riskScore}/100</strong> (${delta <= 0 ? delta + ' pts' : '+' + delta + ' pts'})`;
+      }
+      if (auditState.scopeAdditions.length > 0) {
+        creepBox.classList.remove("hidden");
+        creepList.innerHTML = auditState.scopeAdditions.map(sa => `<div class="p-2.5 rounded-lg border border-amber-300 bg-amber-50"><div class="flex items-center justify-between gap-2"><span class="font-semibold text-xs text-amber-950">${escapeHtml(sa.item)}</span><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-200 text-amber-900">Change Request Needed</span></div><p class="text-xs text-amber-900 mt-1 font-mono bg-white/80 px-2 py-1 rounded border border-amber-200">“${escapeHtml(sa.quote)}”</p></div>`).join("");
+      } else { creepBox.classList.add("hidden"); }
+      diffContainer.innerHTML = auditState.replyDiffs.map(d => {
+        const isRes = d.status === "resolved";
+        const bCls = isRes ? "bg-emerald-100 text-emerald-800" : d.status === "open" ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700";
+        const bTxt = isRes ? "Resolved in v2" : d.status === "open" ? "Still Open" : "Unchanged";
+        return `<div class="p-3 rounded-lg border ${isRes ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50'}"><div class="flex items-center justify-between gap-2 mb-1.5"><span class="font-bold text-xs text-slate-800">${escapeHtml(d.label)}</span><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${bCls}">${bTxt}</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]"><div class="p-2 rounded bg-white border border-slate-200 text-slate-500"><span class="font-bold uppercase text-[9px] block text-slate-400">v1 Initial Brief</span><span class="${isRes ? 'line-through' : ''}">${escapeHtml(d.v1)}</span></div><div class="p-2 rounded bg-white border ${isRes ? 'border-emerald-300 text-emerald-950 font-semibold' : 'border-slate-200 text-slate-700'}"><span class="font-bold uppercase text-[9px] block ${isRes ? 'text-emerald-600' : 'text-slate-400'}">v2 Updated Brief</span><span>${escapeHtml(d.v2)}</span></div></div></div>`;
+      }).join("");
     }
 
     function renderChecklist() {
